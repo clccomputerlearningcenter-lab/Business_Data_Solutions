@@ -1,0 +1,64 @@
+/*
+  # CLC Business Data Solutions - Products Schema
+
+  1. New Tables
+    - `categories`
+      - `id` (uuid, primary key)
+      - `name` (text) - Category name (e.g., "Excel Templates", "Video Courses")
+      - `slug` (text, unique) - URL-friendly identifier
+      - `description` (text) - Category description
+      - `created_at` (timestamptz)
+    
+    - `products`
+      - `id` (uuid, primary key)
+      - `category_id` (uuid, foreign key to categories)
+      - `title` (text) - Product title
+      - `description` (text) - Detailed description
+      - `price` (decimal) - Product price
+      - `image_url` (text) - Product image URL
+      - `file_url` (text) - Download URL for digital product
+      - `preview_url` (text) - Preview/demo URL (optional)
+      - `is_featured` (boolean) - Whether to feature on homepage
+      - `is_published` (boolean) - Published status
+      - `created_at` (timestamptz)
+      - `updated_at` (timestamptz)
+
+  2. Security
+    - Enable RLS on all tables
+    - Public read access for published products
+    - Admin-only write access (to be implemented with auth later)
+*/
+
+CREATE TABLE IF NOT EXISTS categories (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL,
+  slug text UNIQUE NOT NULL,
+  description text,
+  created_at timestamptz DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS products (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  category_id uuid REFERENCES categories(id) ON DELETE CASCADE,
+  title text NOT NULL,
+  description text NOT NULL,
+  price decimal(10,2) NOT NULL DEFAULT 0,
+  image_url text,
+  file_url text,
+  preview_url text,
+  is_featured boolean DEFAULT false,
+  is_published boolean DEFAULT true,
+  created_at timestamptz DEFAULT now(),
+  updated_at timestamptz DEFAULT now()
+);
+
+ALTER TABLE categories ENABLE ROW LEVEL SECURITY;
+ALTER TABLE products ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Anyone can view categories"
+  ON categories FOR SELECT
+  USING (true);
+
+CREATE POLICY "Anyone can view published products"
+  ON products FOR SELECT
+  USING (is_published = true);
